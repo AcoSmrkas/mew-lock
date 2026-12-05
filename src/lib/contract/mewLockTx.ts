@@ -42,9 +42,20 @@ export const ALL_MEWLOCK_CONTRACT_ADDRESSES = [
 	...MEWLOCK_LEGACY_CONTRACT_ADDRESSES
 ];
 
+/** True when a lock lists the same token in more than one entry. This app never builds one. */
+export function repeatsTokenId(box: { assets?: Array<{ tokenId: string }> }): boolean {
+	const ids = (box.assets ?? []).map((asset) => asset.tokenId);
+	return new Set(ids).size !== ids.length;
+}
+
 // Fetches unspent MewLock boxes across the current contract and all retired
 // ones, so pre-rotation locks stay visible/withdrawable after a rotation.
-export async function fetchMewLockBoxes(limit = 500): Promise<Array<any>> {
+// Locks that repeat a token id stay out of the public lists; My Locks asks for
+// them so their owner can still withdraw.
+export async function fetchMewLockBoxes({
+	limit = 500,
+	includeRepeatedTokens = false
+}: { limit?: number; includeRepeatedTokens?: boolean } = {}): Promise<Array<any>> {
 	const results = await Promise.all(
 		ALL_MEWLOCK_CONTRACT_ADDRESSES.map(async (address) => {
 			try {
@@ -59,7 +70,8 @@ export async function fetchMewLockBoxes(limit = 500): Promise<Array<any>> {
 			}
 		})
 	);
-	return results.flat();
+	const boxes = results.flat();
+	return includeRepeatedTokens ? boxes : boxes.filter((box) => !repeatsTokenId(box));
 }
 
 // Dev fee configuration (matching smart contract)
