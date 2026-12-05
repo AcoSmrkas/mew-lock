@@ -203,7 +203,7 @@
 			// change address and need not be the one shown as connected. Matching only
 			// that one hid new locks from their owner.
 			const [items, ownerList] = await Promise.all([
-				fetchMewLockBoxes(),
+				fetchMewLockBoxes({ includeRepeatedTokens: true }),
 				walletOwnerAddresses([addrAtStart, ...($connected_wallet_addresses ?? [])])
 			]);
 			const owners = new Set(ownerList);
