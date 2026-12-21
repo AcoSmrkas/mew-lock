@@ -34,6 +34,7 @@
 		rememberPendingLock
 	} from '$lib/lock/lockUi';
 	import { locksChanged } from '$lib/store/lockModal';
+	import { recipientLookup, recipientToSign } from '$lib/names/mewNames';
 	import { get } from 'svelte/store';
 	import JSONbig from 'json-bigint-native';
 	import ErgopayModal from './ErgopayModal.svelte';
@@ -67,7 +68,9 @@
 
 	// Lock-for feature
 	let lockForEnabled = false;
-	let recipientAddress = '';
+	let recipientAddress = ''; // An address or a Mew Name, as typed
+	const recipient = recipientLookup(recipientProblem);
+	$: recipient.set(recipientAddress);
 	// Available tokens
 	let availableTokens = [];
 	let search = '';
@@ -185,11 +188,17 @@
 	$: durationBlocks = parseBlocks(lockDuration);
 	$: unlockHeight =
 		isUsableHeight(currentHeight) && durationBlocks ? currentHeight + durationBlocks : 0;
-	$: recipientError = lockForEnabled ? recipientProblem(recipientAddress) : null;
+	$: recipientOwner = $recipient.state === 'ready' ? $recipient.address : '';
+	$: recipientError =
+		$recipient.state === 'empty'
+			? recipientProblem('')
+			: $recipient.state === 'error'
+			? $recipient.message
+			: null;
 	// ERG a lock this long must keep for storage rent (the deposit adds it if needed).
 	$: rentReserve = (() => {
 		if (!unlockHeight || !((durationBlocks ?? 0) > STORAGE_RENT_PERIOD)) return 0n;
-		const owner = (lockForEnabled && recipientAddress) || $connected_wallet_address;
+		const owner = (lockForEnabled && recipientOwner) || $connected_wallet_address;
 		if (!owner) return 0n;
 		try {
 			const tokens =
@@ -212,7 +221,8 @@
 			  selectedTokensToLock.every(
 					(token) => token.amountToLock && parseFloat(token.amountToLock) > 0
 			  );
-	$: canSubmit = amountsValid && !!unlockHeight && !recipientError;
+	$: canSubmit =
+		amountsValid && !!unlockHeight && (!lockForEnabled || $recipient.state === 'ready');
 
 	// What goes into the lock, in base units, for the review step.
 	$: lockedNanoErg = BigInt(
@@ -261,7 +271,16 @@
 				throw new Error("Couldn't read the current block height. Nothing was sent. Try again.");
 			}
 			const unlockAt = height + (durationBlocks as number);
-			const owner = lockForEnabled ? recipientAddress.trim() : myAddress;
+			let owner = myAddress;
+			if (lockForEnabled) {
+				try {
+					owner = await recipientToSign($recipient);
+				} catch (error) {
+					recipient.set(recipientAddress); // Shows where the name points now
+					showCustomToast(`${error.message} Nothing was sent.`, 8000, 'danger');
+					return;
+				}
+			}
 
 			// Prepare tokens for locking
 			const tokensToLock =
@@ -284,7 +303,7 @@
 				unlockAt,
 				lockName.trim() || null, // R7: Lock name (optional)
 				lockDescription.trim() || null, // R8: Lock description (optional)
-				lockForEnabled ? recipientAddress.trim() : null // Lock-for recipient (optional)
+				lockForEnabled ? owner : null // Lock-for recipient (optional)
 			);
 
 			if (get(selected_wallet_ergo) !== 'ergopay') {
@@ -535,12 +554,20 @@
 							<input
 								type="text"
 								bind:value={recipientAddress}
-								placeholder="Enter recipient's Ergo address (9...)"
+								placeholder="Ergo address or name (alice.erg)"
+								autocapitalize="off"
+								autocomplete="off"
+								spellcheck="false"
 								class="mewlock-input recipient-input"
 							/>
 							{#if recipientError}
 								<small class="field-error">{recipientError}</small>
+							{:else if $recipient.state === 'looking'}
+								<small>Looking up {$recipient.name}…</small>
 							{:else}
+								{#if $recipient.name}
+									<small class="resolved-address">{recipientOwner}</small>
+								{/if}
 								<small>The recipient address will be able to unlock these assets, not you</small>
 							{/if}
 						</div>
@@ -854,7 +881,14 @@
 						<dt>Owner</dt>
 						<dd>
 							{#if lockForEnabled}
-								<span class="mono">{recipientAddress.trim()}</span>
+								{#if $recipient.state === 'ready'}
+									{#if $recipient.name}<span class="review-name">{$recipient.name}</span>{/if}
+									<span class="mono">{recipientOwner}</span>
+								{:else if $recipient.state === 'looking'}
+									Looking up {$recipient.name}…
+								{:else}
+									<span class="field-error">{recipientError}</span>
+								{/if}
 								<small class="field-error"
 									>Only this address can withdraw. You can't take these assets back.</small
 								>
@@ -1207,6 +1241,14 @@
 
 	.recipient-input {
 		margin-bottom: 0.5rem;
+	}
+
+	.recipient-input-wrapper .resolved-address {
+		display: block;
+		margin-bottom: 0.25rem;
+		color: white;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		word-break: break-all;
 	}
 
 	/* Token sections */
@@ -1565,6 +1607,10 @@
 		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 		font-size: 0.8rem;
 		font-weight: 400;
+	}
+
+	.review-list .review-name {
+		display: block;
 	}
 
 	.review-warning {
