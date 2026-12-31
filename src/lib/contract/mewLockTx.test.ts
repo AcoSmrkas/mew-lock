@@ -7,8 +7,10 @@ import { MockChain } from '@fleet-sdk/mock-chain';
 import { SGroupElement, SInt } from '@fleet-sdk/serializer';
 
 // What the explorer answers: a fixed value, or a function of the URL.
-const box = vi.hoisted(() => ({ current: null as any }));
+const box = vi.hoisted(() => ({ current: null as any, status: 200 }));
 vi.stubGlobal('fetch', async (url: string) => ({
+	ok: box.status === 200,
+	status: box.status,
 	json: async () => (typeof box.current === 'function' ? box.current(url) : box.current)
 }));
 
@@ -162,6 +164,16 @@ describe('fetchMewLockBoxes', () => {
 		const ids = (boxes: Array<any>) => boxes.map((b) => b.boxId);
 		expect(ids(await fetchMewLockBoxes())).toEqual(['one', 'two']);
 		expect(ids(await fetchMewLockBoxes({ includeRepeatedTokens: true }))).toEqual(['one', 'two', 'split']);
+	});
+
+	it('fails when the locks cannot be read, rather than listing none', async () => {
+		box.current = { error: 'no source answered' };
+		box.status = 503;
+		try {
+			await expect(fetchMewLockBoxes()).rejects.toThrow('503');
+		} finally {
+			box.status = 200;
+		}
 	});
 });
 

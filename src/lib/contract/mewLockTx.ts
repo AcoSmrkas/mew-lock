@@ -51,23 +51,20 @@ export function repeatsTokenId(box: { assets?: Array<{ tokenId: string }> }): bo
 // Fetches unspent MewLock boxes across the current contract and all retired
 // ones, so pre-rotation locks stay visible/withdrawable after a rotation.
 // Locks that repeat a token id stay out of the public lists; My Locks asks for
-// them so their owner can still withdraw.
+// them so their owner can still withdraw. Throws if a contract can't be read: an
+// empty list would tell people their locks are gone.
 export async function fetchMewLockBoxes({
 	limit = 500,
 	includeRepeatedTokens = false
 }: { limit?: number; includeRepeatedTokens?: boolean } = {}): Promise<Array<any>> {
 	const results = await Promise.all(
 		ALL_MEWLOCK_CONTRACT_ADDRESSES.map(async (address) => {
-			try {
-				const response = await fetch(
-					`${EXPLORER_URL}/api/v1/boxes/unspent/byAddress/${address}?limit=${limit}`
-				);
-				const data = await response.json();
-				return data.items || [];
-			} catch (error) {
-				console.error('Error fetching MewLock boxes for', address, error);
-				return [];
-			}
+			const response = await fetch(
+				`${EXPLORER_URL}/api/v1/boxes/unspent/byAddress/${address}?limit=${limit}`
+			);
+			if (!response.ok) throw new Error(`Could not read the locks (${response.status})`);
+			const data = await response.json();
+			return data.items || [];
 		})
 	);
 	const boxes = results.flat();
@@ -258,6 +255,7 @@ export async function createMewLockWithdrawalTx(
 	// Fetch the complete box data from the API
 	try {
 		const response = await fetch(`${EXPLORER_URL}/api/v1/boxes/${mewLockBox.boxId}`);
+		if (!response.ok) throw new Error('Could not read this lock. Try again in a moment.');
 		const fullBoxData = await response.json();
 		console.log('Full box data from API:', fullBoxData);
 
