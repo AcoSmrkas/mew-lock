@@ -930,17 +930,6 @@
 			}
 		} catch (error) {
 			console.error('Error fetching current height:', error);
-			// Fallback to the explorer API
-			try {
-				const fallbackResponse = await fetch('https://api.ergoplatform.com/api/v1/info');
-				const data = await fallbackResponse.json();
-				currentHeight = data.height;
-				if (lockDuration) {
-					updateUnlockHeight();
-				}
-			} catch (fallbackError) {
-				console.error('Fallback failed too:', fallbackError);
-			}
 		}
 	}
 

@@ -14,6 +14,7 @@
 	// MewLock variables
 	let mewLockBoxes = [];
 	let loading = true;
+	let loadError = false;
 	let currentHeight = 0;
 
 	// Stats
@@ -216,6 +217,7 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 
 	async function loadMewLockBoxes() {
 		loading = true;
+		loadError = false;
 		try {
 			// Boxes from the current contract and any retired ones (limit is 500 per contract)
 			const items = await fetchMewLockBoxes();
@@ -256,6 +258,7 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 			calculateLeaderboard();
 		} catch (error) {
 			console.error('Error loading MewLock boxes:', error);
+			loadError = true;
 		}
 		loading = false;
 	}
@@ -545,6 +548,12 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 			<div class="loading-state">
 				<div class="spinner" />
 				<p>Loading all locked assets...</p>
+			</div>
+		{:else if loadError}
+			<div class="empty-state">
+				<h3>Couldn't load the locks</h3>
+				<p>They are safe on chain; this page just couldn't read them right now.</p>
+				<button class="btn btn-primary" on:click={loadMewLockBoxes}>Try again</button>
 			</div>
 		{:else}
 			<!-- Global Stats -->
@@ -1854,7 +1863,6 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 		padding: 4rem 2rem;
 		text-align: center;
 		background: rgba(255, 255, 255, 0.02);
-		border: 1px solid rgba(255, 255, 255, 0.1);
 		border-radius: 16px;
 	}
 

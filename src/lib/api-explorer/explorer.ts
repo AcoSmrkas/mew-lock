@@ -2,7 +2,7 @@ import JSONbig from 'json-bigint-native';
 import { totalBoxes } from '$lib/store/store';
 import { ITEMS_PER_PAGE } from '$lib/common//const.ts';
 import axios from 'axios';
-import { CHAIN_URL, chainFetch, EXPLORER_URL } from '$lib/api-explorer/chain';
+import { CHAIN_URL, EXPLORER_URL } from '$lib/api-explorer/chain';
 import { createWalletClient } from '$lib/api-explorer/chainClient.js';
 
 // A wallet's spendable boxes come from chain.mewfinance.com/wallet/boxes, which
@@ -28,7 +28,7 @@ function nautilusfFriendlyBox(box) {
 
 export async function fetchContractBoxFromTx(txid) {
 	const url = `${EXPLORER_URL}/api/v1/transactions/${txid}`;
-	const response = await chainFetch(url);
+	const response = await fetch(url);
 
 	if (response.status == 200) {
 		const data = await response.arrayBuffer();
@@ -44,7 +44,7 @@ export async function fetchContractBoxFromTx(txid) {
 
 export async function fetchContractBoxes(contract: string, offset: number): Promise<Array<any>> {
 	const url = `${EXPLORER_URL}/api/v1/boxes/unspent/byAddress/${contract}?offset=${offset}&limit=${ITEMS_PER_PAGE}`;
-	const response = await chainFetch(url);
+	const response = await fetch(url);
 
 	if (response.status == 200) {
 		const data = await response.arrayBuffer();
@@ -62,7 +62,7 @@ export async function fetchContractBoxes(contract: string, offset: number): Prom
 
 export async function fetchConfirmedBalance(address) {
 	const url = `${EXPLORER_URL}/api/v1/addresses/${address}/balance/confirmed`;
-	const response = await chainFetch(url);
+	const response = await fetch(url);
 
 	if (response.status == 200) {
 		const data = await response.arrayBuffer();

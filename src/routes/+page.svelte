@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { CHAIN_URL, chainFetch } from '$lib/api-explorer/chain';
-	import { onMount } from 'svelte';
+	import { CHAIN_URL } from '$lib/api-explorer/chain';
+	import { onDestroy, onMount } from 'svelte';
 	import { nFormatter } from '$lib/utils/utils.js';
 	import Navigation from '$lib/components/common/Navigation.svelte';
 	import LockedAssetCard from '$lib/components/common/LockedAssetCard.svelte';
@@ -57,11 +57,14 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 		}
 	}
 
+	let retry: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(retry));
+
 	async function loadPlatformStats() {
 		loading = true;
 		try {
 			// Get current height first
-			const heightResponse = await chainFetch(`${CHAIN_URL}/info`);
+			const heightResponse = await fetch(`${CHAIN_URL}/info`);
 			const heightData = await heightResponse.json();
 			currentHeight = heightData.fullHeight || 0;
 
@@ -88,12 +91,9 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 			}).length;
 		} catch (error) {
 			console.error('Error loading platform stats:', error);
-			// Set default values on error
-			mewLockBoxes = [];
-			totalValueLocked = 0;
-			totalUsers = 0;
-			totalLocks = 0;
-			readyToUnlock = 0;
+			// Keep showing "Loading..." instead of zeros, and ask again.
+			retry = setTimeout(loadPlatformStats, 10_000);
+			return;
 		}
 		loading = false;
 	}
