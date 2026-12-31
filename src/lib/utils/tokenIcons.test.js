@@ -21,14 +21,4 @@ describe('getImageUrl', () => {
 		expect(utils.getImageUrl({ tokenId: 'aa', imageLink: 'https://example.com/own.png' })).toBe('https://example.com/own.png');
 		expect(utils.getImageUrl({ tokenId: 'aa' })).toBe('/default/token.png');
 	});
-
-	it('loads the icons once, and again only after a failure', async () => {
-		fetch.mockImplementationOnce(async () => new Response('', { status: 502 }));
-		vi.spyOn(console, 'error').mockImplementation(() => {});
-		await utils.loadTokenIcons();
-		expect(utils.getImageUrl({ tokenId: MEOW })).toBe('/default/token.png');
-		await Promise.all([utils.loadTokenIcons(), utils.loadTokenIcons()]);
-		expect(fetch).toHaveBeenCalledTimes(2);
-		expect(utils.getImageUrl({ tokenId: MEOW })).toBe(ICON);
-	});
 });

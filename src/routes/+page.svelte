@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CHAIN_URL } from '$lib/api-explorer/chain';
+	import { CHAIN_URL } from 'mew-shared-ui/chain';
 	import { onDestroy, onMount } from 'svelte';
 	import { nFormatter } from '$lib/utils/utils.js';
 	import Navigation from '$lib/components/common/Navigation.svelte';

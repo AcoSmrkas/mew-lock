@@ -9,7 +9,7 @@
 	import { priceService } from '$lib/services/priceService';
 	import { pricePerformanceService } from '$lib/services/pricePerformanceService.js';
 	import { getImageUrl, loadTokenIcons, setPlaceholderImage } from '$lib/utils/utils.js';
-	import { mewNames, nameLabel } from '$lib/names/mewNames';
+	import { mewNames, nameLabel } from 'mew-shared-ui/names';
 
 	// MewLock variables
 	let mewLockBoxes = [];

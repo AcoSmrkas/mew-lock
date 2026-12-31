@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { EXPLORER_URL } from '$lib/api-explorer/chain';
+	import { EXPLORER_URL } from 'mew-shared-ui/chain';
 	import { ErgoAddress } from '@fleet-sdk/core';
 	import { buyTx } from '$lib/contract/buyTx.js';
 	import { buyOfferTx } from '$lib/contract/buyOfferTx.js';

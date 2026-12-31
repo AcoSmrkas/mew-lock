@@ -2,7 +2,7 @@
 	import '../bootstrap.css';
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { reconnectErgoWallet } from '$lib/common/wallet';
+	import { reconnectWallet } from '$lib/common/wallet';
 	import { getPrices } from '$lib/utils/prices.js';
 	import { getConfig, popupData, KYA_KEY } from '$lib/common/const.ts';
 	import Footer from '$lib/components/nav/Footer.svelte';
@@ -47,7 +47,7 @@
 		fetchUtxos($connected_wallet_address);
 
 		(async () => {
-			await reconnectErgoWallet();
+			await reconnectWallet();
 			await getConfig();
 			await getPrices(null);
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { EXPLORER_URL } from '$lib/api-explorer/chain';
+	import { EXPLORER_URL } from 'mew-shared-ui/chain';
 	import { buyTx } from '$lib/contract/buyTx.js';
 	import { cancelTx } from '$lib/contract/cancelTx.js';
 	import { get } from 'svelte/store';
