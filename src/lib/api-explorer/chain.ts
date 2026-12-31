@@ -7,9 +7,15 @@ import axios from 'axios';
 export const CHAIN_URL = 'https://chain.mewfinance.com';
 export const EXPLORER_URL = `${CHAIN_URL}/explorer`;
 
+// sigmaspace's node has been down since 2026-12-26. It is the last source and gets no longer
+// than this, so a dead address holds nobody up.
+export const SIGMASPACE_NODE = 'https://node.sigmaspace.io';
+export const SIGMASPACE_TIMEOUT = 5000;
+const isSigmaspace = (url: string) => url.startsWith(`${SIGMASPACE_NODE}/`);
+
 const FALLBACKS: [string, string[]][] = [
 	[EXPLORER_URL, ['https://api.ergoplatform.com']],
-	[CHAIN_URL, ['https://node.ergopool.io', 'https://node.sigmaspace.io']]
+	[CHAIN_URL, ['https://node.ergopool.io', SIGMASPACE_NODE]]
 ];
 
 export function fallbackUrls(url: string): string[] {
@@ -38,7 +44,9 @@ export async function chainFetch(url: string, init?: RequestInit): Promise<Respo
 			// This source can't be reached: try the next one.
 		}
 	}
-	return fetch(urls[urls.length - 1], init);
+	const last = urls[urls.length - 1];
+	if (!isSigmaspace(last) || init?.signal) return fetch(last, init);
+	return fetch(last, { ...init, signal: AbortSignal.timeout(SIGMASPACE_TIMEOUT) });
 }
 
 // The same for axios, which the explorer helpers use.
@@ -47,9 +55,11 @@ axios.interceptors.response.use(undefined, (error) => {
 	const alts = config?.url ? fallbackUrls(config.chainOrigin ?? config.url) : [];
 	const next = config?.chainFallback ?? 0;
 	if (next >= alts.length || !shouldFallBack(error.response?.status)) return Promise.reject(error);
+	const url = alts[next];
 	return axios.request({
 		...config,
-		url: alts[next],
+		url,
+		timeout: config.timeout || (isSigmaspace(url) ? SIGMASPACE_TIMEOUT : 0),
 		chainOrigin: config.chainOrigin ?? config.url,
 		chainFallback: next + 1
 	});
