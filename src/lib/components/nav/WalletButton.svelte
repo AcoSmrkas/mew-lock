@@ -10,19 +10,15 @@
 		wallet_init,
 		showNsfw
 	} from '$lib/store/store.ts';
-	import WalletsModal from '$lib/components/common/WalletsModal.svelte';
-	import ErgopayModal from '$lib/components/common/ErgopayModal.svelte';
-	import AddressChangeModal from '$lib/components/common/AddressChangeModal.svelte';
-	import { mainName, mewNames, nameLabel } from '$lib/names/mewNames';
+	import WalletWindows from 'mew-shared-ui/components/WalletWindows.svelte';
+	import { mainName, mewNames, nameLabel } from 'mew-shared-ui/names';
 	import NotificationFetcher from '$lib/components/common/NotificationFetcher.svelte';
 	import NotificationItem from '$lib/components/common/NotificationItem.svelte';
-	import { connectErgoWallet, disconnectErgoWallet, KEY_ADDRESS } from '$lib/common/wallet.js';
-	import { resetUserScope } from '$lib/common/userScope.js';
+	import { wallet } from '$lib/common/wallet.ts';
 	import { fetchConfirmedBalance } from '$lib/api-explorer/explorer.ts';
 	import {
 		nFormatter,
 		showCustomToast,
-		isMobileDevice,
 		truncateAddress
 	} from '$lib/utils/utils.js';
 	import { writable } from 'svelte/store';
@@ -32,13 +28,9 @@
 	export const notificationsStore = writable([]);
 
 	let showWalletsModal = false;
-	let showErgopayModal = false;
-	let qrCodeText = false;
-	let isAuth = false;
 	let balanceInNanoErg = '0';
 	let balanceErg = '';
 	let paymentTokenBalance = '0.00';
-	let truncatedAddress = '';
 	let showAddressChangeModal = false;
 	let isDropdownOpen = false;
 	let activeTab = 'wallet'; // 'wallet' or 'notifications'
@@ -48,7 +40,6 @@
 	let notificationFetcher; // Reference to notification fetcher component
 	let refreshIntervalId; // For periodic notification checks
 
-	let selectedAddress = '';
 	let notifications = [];
 	let qrCode = null; // For QR code generation
 
@@ -91,37 +82,15 @@
 			.catch((err) => showCustomToast('Failed to copy URL', 'error'));
 	}
 
-	async function clickOnNautilusButton() {
-		showWalletsModal = false;
-		if ($selected_wallet_ergo) {
-			await disconnectErgoWallet();
-			balanceErg = '';
-			paymentTokenBalance = '0.00';
-			truncatedAddress = '';
-		} else {
-			await connectErgoWallet('nautilus');
-		}
-	}
-
-	async function clickOnErgopayButton() {
-		showWalletsModal = false;
-		if ($selected_wallet_ergo) {
-			await disconnectErgoWallet();
-			balanceErg = '';
-			paymentTokenBalance = '0.00';
-			truncatedAddress = '';
-		} else {
-			isAuth = true;
-			showErgopayModal = true;
-		}
+	async function disconnect() {
+		isDropdownOpen = false;
+		await wallet.disconnectWallet();
 	}
 
 	async function loadBalance(wallet, address) {
 		if (!$selected_wallet_ergo || !wallet) {
 			return;
 		}
-
-		selectedAddress = address;
 
 		try {
 			const balanceData = await fetchConfirmedBalance(address);
@@ -139,30 +108,18 @@
 			balanceInNanoErg = balanceData.nanoErgs;
 			connected_wallet_balance.set(balanceData.nanoErgs);
 			balanceErg = (+balanceInNanoErg / 10 ** 9).toFixed(2);
-
-			truncatedAddress = address.substr(0, 4) + '...' + address.substr(address.length - 4);
 		} catch (error) {
 			console.error('Failed to fetch balance:', error);
 			showCustomToast('Failed to fetch balance', 3000, 'danger');
 		}
 	}
 
+	$: truncatedAddress = truncateAddress($connected_wallet_address);
 	$: loadBalance($selected_wallet_ergo, $connected_wallet_address);
 
 	function toggleDropdown(e) {
 		isDropdownOpen = !isDropdownOpen;
 		e.stopPropagation();
-	}
-
-	function handleAddressChange() {
-		// Clear-then-fetch: wipe the previous account's state and invalidate any
-		// in-flight per-address fetches before switching.
-		resetUserScope();
-		connected_wallet_address.set(selectedAddress);
-		localStorage.setItem(KEY_ADDRESS, selectedAddress);
-		truncatedAddress =
-			selectedAddress.substr(0, 4) + '...' + selectedAddress.substr(selectedAddress.length - 4);
-		isDropdownOpen = false;
 	}
 
 	// Mark notification as read
@@ -463,7 +420,7 @@
 
 						<button
 							class="btn btn-secondary w-full disconnect"
-							on:click|stopPropagation={clickOnNautilusButton}
+							on:click|stopPropagation={disconnect}
 						>
 							<i class="fa-solid fa-wallet" /> Disconnect
 						</button>
@@ -555,107 +512,7 @@
 	</div>
 {/if}
 
-{#if showWalletsModal}
-	<WalletsModal bind:showWalletsModal>
-		<div class="w-52 h-52">
-			<div
-				class="leading-6 pb-2 text-white w-100 text-center font-bold"
-				style="font-size:1.5em;"
-			>
-				Select Wallet
-			</div>
-			<div class="w-full mt-6 mb-4">
-				{#if !isMobileDevice() && (!window.ergoConnector || !window.ergoConnector['nautilus'])}
-					<a
-						href="https://chrome.google.com/webstore/detail/nautilus-wallet/gjlmehlldlphhljhpnlddaodbjjcchai"
-						target="blank_"
-						style="text-wrap:nowrap;"
-						class="w-full flex justify-center items-center btn btn-primary mb-3 install-naut"
-					>
-						<img style="height: 1.4em; width: 1.4em;" src="/wallets/nautilus.svg" alt="" />
-						<div>Install Nautilus</div>
-					</a>
-				{:else if !isMobileDevice()}
-					<button
-						on:click={clickOnNautilusButton}
-						class:grayscale={!window.ergoConnector['nautilus']}
-						class="w-full flex justify-center items-center btn btn-primary mb-3"
-					>
-						<img style="height: 1.4em; width: 1.4em;" src="/wallets/nautilus.svg" alt="" />
-						<div class="flex justify-center">
-							{#if $selected_wallet_ergo == 'nautilus'}
-								Disconnect
-							{/if}
-							Nautilus
-						</div>
-					</button>
-				{/if}
-				<button
-					on:click={clickOnErgopayButton}
-					class="w-full flex justify-center items-center btn btn-primary mb-3"
-				>
-					<svg
-						stroke="currentColor"
-						fill="currentColor"
-						stroke-width="0"
-						viewBox="0 0 24 24"
-						aria-hidden="true"
-						focusable="false"
-						height="20"
-						width="20"
-						xmlns="http://www.w3.org/2000/svg"
-					>
-						<path fill="none" d="M0 0h24v24H0z" />
-						<path
-							d="M16 1H8C6.34 1 5 2.34 5 4v16c0 1.66 1.34 3 3 3h8c1.66 0 3-1.34 3-3V4c0-1.66-1.34-3-3-3zm-2 20h-4v-1h4v1zm3.25-3H6.75V4h10.5v14z"
-						/>
-					</svg>
-					<div class="flex justify-center">
-						{#if $selected_wallet_ergo == 'ergopay'}
-							Disconnect
-						{/if}
-						Ergopay
-					</div>
-				</button>
-			</div>
-		</div>
-		<button slot="btn">Close</button>
-	</WalletsModal>
-{/if}
-
-{#if showErgopayModal}
-	<ErgopayModal bind:showErgopayModal bind:qrCodeText bind:isAuth>
-		<button slot="btn">Close</button>
-	</ErgopayModal>
-{/if}
-
-{#if showAddressChangeModal}
-	<AddressChangeModal bind:showAddressChangeModal onBtnClick={handleAddressChange}>
-		<div
-			class="leading-6 pb-2 text-white w-100 text-center font-bold rounded-lg"
-			style="font-size:1.5em;"
-		>
-			Select Address
-		</div>
-		<br />
-		<div class="address-select-container">
-			<label class="pb-1 address-select-label" for="paymentToken">Selected Address:</label>
-			<div class="select-wrapper">
-				<select id="paymentToken" class="address-select" bind:value={selectedAddress}>
-					{#each $connected_wallet_addresses as address}
-						<option value={address} selected={address === selectedAddress}>
-							{address}
-						</option>
-					{/each}
-				</select>
-				<div class="select-arrow">
-					<i class="fa-solid fa-chevron-down" />
-				</div>
-			</div>
-		</div>
-		<span slot="btn">Confirm</span>
-	</AddressChangeModal>
-{/if}
+<WalletWindows {wallet} bind:choosing={showWalletsModal} bind:changing={showAddressChangeModal} />
 
 <style>
 	/* Modern Wallet Button Styling */
@@ -743,49 +600,6 @@
 		font-size: 1.5em;
 		font-weight: 600;
 		margin: 0;
-	}
-
-	.address-select-container {
-		margin-bottom: 20px;
-	}
-
-	.address-select-label {
-		display: block;
-		color: rgba(255, 255, 255, 0.7);
-		font-size: 14px;
-		margin-bottom: 8px;
-	}
-
-	.select-wrapper {
-		position: relative;
-		margin-bottom: 16px;
-	}
-
-	.address-select {
-		width: 100%;
-		padding: 10px 14px;
-		background-color: rgba(0, 0, 0, 0.2);
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: 8px;
-		color: white;
-		font-size: 14px;
-		appearance: none;
-		cursor: pointer;
-		transition: border-color 0.2s ease;
-	}
-
-	.address-select:focus {
-		border-color: rgba(155, 102, 255, 0.5);
-		outline: none;
-	}
-
-	.select-arrow {
-		position: absolute;
-		right: 12px;
-		top: 50%;
-		transform: translateY(-50%);
-		color: rgba(255, 255, 255, 0.6);
-		pointer-events: none;
 	}
 
 	.full-address-display {

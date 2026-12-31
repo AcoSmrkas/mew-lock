@@ -292,8 +292,6 @@
 		bind:showErgopayModal
 		bind:isAuth
 		bind:unsignedTx
-		qrCodeText=""
-		onBtnClick={undefined}
 		onTxSubmitted={() => setTimeout(refresh, 5_000)}><button slot="btn">Close</button></ErgopayModal
 	>
 {/if}

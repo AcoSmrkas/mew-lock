@@ -7,7 +7,7 @@ import mainnetDeployment from './deployments/mainnet.json';
 import mainnetTestDeployment from './deployments/mainnet-test.json';
 import testnetDeployment from './deployments/testnet.json';
 import type { Network } from './params.ts';
-import { EXPLORER_URL } from '../api-explorer/chain.ts';
+import { EXPLORER_URL } from 'mew-shared-ui/chain';
 
 export type NetworkConfig = {
 	network: Network;

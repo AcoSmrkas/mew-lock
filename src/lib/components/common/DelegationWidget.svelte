@@ -521,10 +521,9 @@
 		bind:showErgopayModal
 		bind:isAuth
 		bind:unsignedTx
-		on:success={async () => {
-			showCustomToast('Delegation created successfully via ErgoPay!', 5000, 'success');
+		onTxSubmitted={() => {
 			cleanUpWidget();
-			await loadWalletBoxes($connected_wallet_address, true);
+			loadWalletBoxes($connected_wallet_address, true);
 		}}
 	>
 		<button slot="btn">Close</button>

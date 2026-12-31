@@ -16,7 +16,7 @@ import {
 	SByte as SByteType,
 	estimateBoxSize
 } from '@fleet-sdk/serializer';
-import { EXPLORER_URL } from '$lib/api-explorer/chain';
+import { EXPLORER_URL } from 'mew-shared-ui/chain';
 
 // MewLockV2 smart contract address
 // Mew Lock v2 (2026-10): BigInt fees (v1 could never release a token amount above

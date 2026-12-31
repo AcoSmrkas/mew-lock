@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MEWLOCK_CONTRACT_ADDRESS } from '$lib/contract/mewLockTx';
-	import { CHAIN_URL, EXPLORER_URL } from '$lib/api-explorer/chain';
+	import { CHAIN_URL, EXPLORER_URL } from 'mew-shared-ui/chain';
 	import { onMount } from 'svelte';
 	import { connected_wallet_address } from '$lib/store/store';
 	import { nFormatter, showCustomToast } from '$lib/utils/utils.js';

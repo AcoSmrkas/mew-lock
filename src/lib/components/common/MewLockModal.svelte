@@ -34,7 +34,7 @@
 		rememberPendingLock
 	} from '$lib/lock/lockUi';
 	import { locksChanged } from '$lib/store/lockModal';
-	import { recipientLookup, recipientToSign } from '$lib/names/mewNames';
+	import { recipientLookup, recipientToSign } from 'mew-shared-ui/names';
 	import { get } from 'svelte/store';
 	import JSONbig from 'json-bigint-native';
 	import ErgopayModal from './ErgopayModal.svelte';

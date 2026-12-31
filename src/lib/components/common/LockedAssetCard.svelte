@@ -3,7 +3,7 @@
 	import { showNsfw } from '$lib/store/store.ts';
 	import { ErgoAddress } from '@fleet-sdk/core';
 	import { connected_wallet_address } from '$lib/store/store.ts';
-	import { mewNames, nameLabel } from '$lib/names/mewNames';
+	import { mewNames, nameLabel } from 'mew-shared-ui/names';
 
 	export let lockBox;
 	export let currentHeight = 0;

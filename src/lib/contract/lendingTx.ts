@@ -27,7 +27,7 @@ import {
 } from '../common/const.ts';
 import { hexToBytes } from '$lib/utils/utils.js';
 import { fetchBoxes } from '$lib/api-explorer/explorer.ts';
-import { EXPLORER_URL } from '$lib/api-explorer/chain';
+import { EXPLORER_URL } from 'mew-shared-ui/chain';
 
 export const DEV_PK = LENDING_DEV_PK;
 
