@@ -16,7 +16,7 @@ import {
 	SByte as SByteType,
 	estimateBoxSize
 } from '@fleet-sdk/serializer';
-import { chainFetch, EXPLORER_URL } from '$lib/api-explorer/chain';
+import { EXPLORER_URL } from '$lib/api-explorer/chain';
 
 // MewLockV2 smart contract address
 // Mew Lock v2 (2026-10): BigInt fees (v1 could never release a token amount above
@@ -59,7 +59,7 @@ export async function fetchMewLockBoxes({
 	const results = await Promise.all(
 		ALL_MEWLOCK_CONTRACT_ADDRESSES.map(async (address) => {
 			try {
-				const response = await chainFetch(
+				const response = await fetch(
 					`${EXPLORER_URL}/api/v1/boxes/unspent/byAddress/${address}?limit=${limit}`
 				);
 				const data = await response.json();
@@ -257,7 +257,7 @@ export async function createMewLockWithdrawalTx(
 
 	// Fetch the complete box data from the API
 	try {
-		const response = await chainFetch(`${EXPLORER_URL}/api/v1/boxes/${mewLockBox.boxId}`);
+		const response = await fetch(`${EXPLORER_URL}/api/v1/boxes/${mewLockBox.boxId}`);
 		const fullBoxData = await response.json();
 		console.log('Full box data from API:', fullBoxData);
 

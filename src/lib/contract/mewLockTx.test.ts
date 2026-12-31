@@ -8,11 +8,8 @@ import { SGroupElement, SInt } from '@fleet-sdk/serializer';
 
 // What the explorer answers: a fixed value, or a function of the URL.
 const box = vi.hoisted(() => ({ current: null as any }));
-vi.mock('$lib/api-explorer/chain', () => ({
-	EXPLORER_URL: 'https://explorer.invalid',
-	chainFetch: async (url: string) => ({
-		json: async () => (typeof box.current === 'function' ? box.current(url) : box.current)
-	})
+vi.stubGlobal('fetch', async (url: string) => ({
+	json: async () => (typeof box.current === 'function' ? box.current(url) : box.current)
 }));
 
 import {

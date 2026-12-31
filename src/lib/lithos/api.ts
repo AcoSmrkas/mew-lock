@@ -9,11 +9,10 @@ import { type CampaignState, parseCampaignBox, parsePositionBox, type PositionSt
 import type { LithosDeployment } from './deployment.ts';
 import type { NetworkConfig } from './network.ts';
 import { fleetNetwork } from './params.ts';
-import { chainFetch } from '../api-explorer/chain.ts';
 
 export async function getJson(url: string): Promise<any> {
 	// No custom headers: they trigger a CORS preflight some of our APIs reject.
-	const res = await chainFetch(url, { cache: 'no-store' });
+	const res = await fetch(url, { cache: 'no-store' });
 	if (!res.ok) throw new Error(`${res.status} ${url}`);
 	// Token amounts go past 2^53, so never JSON.parse chain data directly.
 	return parseBig(await res.text());

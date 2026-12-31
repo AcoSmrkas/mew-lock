@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MEWLOCK_CONTRACT_ADDRESS } from '$lib/contract/mewLockTx';
-	import { CHAIN_URL, chainFetch, EXPLORER_URL } from '$lib/api-explorer/chain';
+	import { CHAIN_URL, EXPLORER_URL } from '$lib/api-explorer/chain';
 	import { onMount } from 'svelte';
 	import { connected_wallet_address } from '$lib/store/store';
 	import { nFormatter, showCustomToast } from '$lib/utils/utils.js';
@@ -47,7 +47,7 @@
 			const currentHeight = await getCurrentHeight();
 
 			// Search for boxes at the MewLock contract address
-			const response = await chainFetch(
+			const response = await fetch(
 				`${EXPLORER_URL}/api/v1/boxes/unspent/byAddress/${MEWLOCK_CONTRACT_ADDRESS}`
 			);
 			const data = await response.json();
@@ -85,20 +85,12 @@
 
 	async function getCurrentHeight() {
 		try {
-			const response = await chainFetch(`${CHAIN_URL}/info`);
+			const response = await fetch(`${CHAIN_URL}/info`);
 			const data = await response.json();
-			return data.fullHeight;
+			return data.fullHeight ?? 0;
 		} catch (error) {
 			console.error('Error fetching current height:', error);
-			// Fallback to explorer API
-			try {
-				const fallbackResponse = await fetch('https://api.ergoplatform.com/api/v1/info');
-				const fallbackData = await fallbackResponse.json();
-				return fallbackData.height; // Explorer API uses 'height' instead of 'fullHeight'
-			} catch (fallbackError) {
-				console.error('Fallback failed too:', fallbackError);
-				return 0;
-			}
+			return 0;
 		}
 	}
 
