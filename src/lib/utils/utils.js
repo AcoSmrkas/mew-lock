@@ -240,6 +240,27 @@ export function hex2a(hexx) {
 	return str;
 }
 
+// Token icons (id -> iconurl) from ErgExplorer, loaded once for the whole app.
+const tokenIcons = new Map();
+let tokenIconsLoad = null;
+
+export function loadTokenIcons() {
+	tokenIconsLoad ??= fetch('https://api.ergexplorer.com/tokens/getTokenIcons')
+		.then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+		.then((data) => {
+			for (const item of data?.items ?? []) {
+				if (item?.id && item.iconurl) tokenIcons.set(item.id, item.iconurl);
+			}
+		})
+		.catch((error) => {
+			console.error('Token icons unavailable:', error);
+			tokenIconsLoad = null;
+		});
+	return tokenIconsLoad;
+}
+
+if (typeof window !== 'undefined') loadTokenIcons();
+
 export function getImageUrl(token) {
 	try {
 		let aInfo = get(assetsInfos);
@@ -285,15 +306,8 @@ export function getImageUrl(token) {
 		return getPlaceholderImage(token);
 	}
 
-	let imageUrl;
-
-	if (hasIcon(token.tokenId)) {
-		return getIcon(token.tokenId);
-	}
-
-	imageUrl = token.imageLink || `https://spectrum.fi/logos/ergo/${token.tokenId}.svg`;
-
-	return imageUrl;
+	// The token's icon, else its own image, else the placeholder.
+	return tokenIcons.get(token.tokenId) || token.imageLink || getPlaceholderImage(token);
 }
 
 function getPlaceholderImage(asset) {

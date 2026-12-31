@@ -8,7 +8,7 @@
 	import Navigation from '$lib/components/common/Navigation.svelte';
 	import { priceService } from '$lib/services/priceService';
 	import { pricePerformanceService } from '$lib/services/pricePerformanceService.js';
-	import { getImageUrl, setPlaceholderImage } from '$lib/utils/utils.js';
+	import { getImageUrl, loadTokenIcons, setPlaceholderImage } from '$lib/utils/utils.js';
 	import { mewNames, nameLabel } from '$lib/names/mewNames';
 
 	// MewLock variables
@@ -55,6 +55,8 @@
 import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 
 	onMount(async () => {
+		// Icons that arrive after the locks are shown too
+		loadTokenIcons().then(() => (mewLockBoxes = mewLockBoxes));
 		await getCurrentBlockHeight();
 		await loadMewLockBoxes();
 		await Promise.all([calculateUsdValues(), loadLockPerformance()]);
@@ -167,7 +169,7 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 
 	// Get ERG image (default Ergo logo)
 	function getErgImageUrl() {
-		return 'https://spectrum.fi/logos/ergo/0000000000000000000000000000000000000000000000000000000000000000.svg';
+		return 'https://ergexplorer.com/images/tokens/erg.svg';
 	}
 
 	// Convert public key to address using ErgoAddress
