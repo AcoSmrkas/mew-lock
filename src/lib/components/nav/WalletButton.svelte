@@ -13,6 +13,7 @@
 	import WalletsModal from '$lib/components/common/WalletsModal.svelte';
 	import ErgopayModal from '$lib/components/common/ErgopayModal.svelte';
 	import AddressChangeModal from '$lib/components/common/AddressChangeModal.svelte';
+	import { mainName, mewNames, nameLabel } from '$lib/names/mewNames';
 	import NotificationFetcher from '$lib/components/common/NotificationFetcher.svelte';
 	import NotificationItem from '$lib/components/common/NotificationItem.svelte';
 	import { connectErgoWallet, disconnectErgoWallet, KEY_ADDRESS } from '$lib/common/wallet.js';
@@ -300,7 +301,7 @@
 			<span class="tier-badge py-1 px-2">T{$mewTier}</span>
 			<span class="address-text">
 				{#if truncatedAddress.length > 0}
-					{truncatedAddress}
+					{mainName($mewNames, $connected_wallet_address) ?? truncatedAddress}
 				{:else}
 					<div class="btn-spinner" style="scale: 0.7;" />
 				{/if}
@@ -378,7 +379,8 @@
 							<span class="info-label">Address:</span>
 							<div class="address-explorer-row">
 								<span class="info-value full-address"
-									>{truncateAddress($connected_wallet_address, 7)}</span
+									title={$connected_wallet_address}
+									>{nameLabel($mewNames, $connected_wallet_address, truncateAddress($connected_wallet_address, 7))}</span
 								>
 								<a
 									href={`https://ergexplorer.com/addresses#${$connected_wallet_address}`}

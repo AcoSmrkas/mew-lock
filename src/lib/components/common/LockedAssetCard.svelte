@@ -3,6 +3,7 @@
 	import { showNsfw } from '$lib/store/store.ts';
 	import { ErgoAddress } from '@fleet-sdk/core';
 	import { connected_wallet_address } from '$lib/store/store.ts';
+	import { mewNames, nameLabel } from '$lib/names/mewNames';
 
 	export let lockBox;
 	export let currentHeight = 0;
@@ -141,9 +142,12 @@
 							href="https://ergexplorer.com/addresses/{depositorAddress}"
 							target="_blank"
 							class="address-link"
+							title={depositorAddress}
 						>
-							{depositorAddress.substring(0, 4)}...{depositorAddress.substring(
-								depositorAddress.length - 4
+							{nameLabel(
+								$mewNames,
+								depositorAddress,
+								`${depositorAddress.slice(0, 4)}...${depositorAddress.slice(-4)}`
 							)}
 						</a>
 					{/if}

@@ -48,16 +48,16 @@ export function durationOfBlocks(blocks: number): string {
 /** Why an address can't own a lock, or null if it can. */
 export function recipientProblem(address: string): string | null {
 	const text = address.trim();
-	if (!text) return 'Enter the address that will own this lock.';
+	if (!text) return 'Enter the address or name that will own this lock.';
 	try {
-		if (!ErgoAddress.validate(text)) return "That isn't a valid Ergo address.";
+		if (!ErgoAddress.validate(text)) return "That isn't a valid Ergo address or name.";
 		const decoded = ErgoAddress.fromBase58(text);
 		if (decoded.network !== Network.Mainnet) return "That's a testnet address.";
 		if (decoded.type !== AddressType.P2PK) {
 			return 'Use a wallet address (starts with 9). Contract addresses cannot own a lock.';
 		}
 	} catch {
-		return "That isn't a valid Ergo address.";
+		return "That isn't a valid Ergo address or name.";
 	}
 	return null;
 }

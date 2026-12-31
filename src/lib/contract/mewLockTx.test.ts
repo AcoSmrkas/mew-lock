@@ -1,15 +1,18 @@
 // The withdrawal builder against every Mew Lock contract that still holds locks,
-// executed by the real interpreter on @fleet-sdk/mock-chain. The builder reads the
-// lock box from the explorer, so only that fetch is mocked.
+// executed by the real interpreter on @fleet-sdk/mock-chain. The builder and the
+// lock list read from the explorer, so only that fetch is mocked.
 import { describe, expect, it, vi } from 'vitest';
 import { ErgoAddress } from '@fleet-sdk/core';
 import { MockChain } from '@fleet-sdk/mock-chain';
 import { SGroupElement, SInt } from '@fleet-sdk/serializer';
 
+// What the explorer answers: a fixed value, or a function of the URL.
 const box = vi.hoisted(() => ({ current: null as any }));
 vi.mock('$lib/api-explorer/chain', () => ({
 	EXPLORER_URL: 'https://explorer.invalid',
-	chainFetch: async () => ({ json: async () => box.current })
+	chainFetch: async (url: string) => ({
+		json: async () => (typeof box.current === 'function' ? box.current(url) : box.current)
+	})
 }));
 
 import {
@@ -20,19 +23,28 @@ import {
 	createMewLockWithdrawalTx,
 	estimateLockRentReserve,
 	exceedsLegacyLimit,
+	fetchMewLockBoxes,
+	repeatsTokenId,
 	withdrawalSplit
 } from './mewLockTx';
 import { estimateBoxSize } from '@fleet-sdk/serializer';
 
 const HEIGHT = 1_890_000;
 const TOKEN = 'ab'.repeat(32);
+const DEV_ADDRESS = '9hMRoSfXZJs83S2hLqxZZ8ivw1L8FFgSk7RJB7eq2qXyxU2paED';
 
 async function withdraw(contractAddress: string, nanoergs: bigint, tokenAmount: bigint) {
+	const { accepted } = await withdrawal(contractAddress, nanoergs, tokenAmount > 0n ? [tokenAmount] : []);
+	return accepted;
+}
+
+// One lock box holding TOKEN in one entry per amount, withdrawn by the app's builder.
+async function withdrawal(contractAddress: string, nanoergs: bigint, tokenAmounts: bigint[]) {
 	const chain = new MockChain({ height: HEIGHT });
 	const owner = chain.newParty('owner').addBalance({ nanoergs: 10_000_000_000n });
 	const locks = chain.addParty(ErgoAddress.fromBase58(contractAddress).ergoTree, 'locks');
 	locks.addBalance(
-		{ nanoergs, tokens: tokenAmount > 0n ? [{ tokenId: TOKEN, amount: tokenAmount }] : [] },
+		{ nanoergs, tokens: tokenAmounts.map((amount) => ({ tokenId: TOKEN, amount })) },
 		{
 			R4: SGroupElement(owner.key.publicKey).toHex(),
 			R5: SInt(HEIGHT - 10).toHex()
@@ -54,7 +66,9 @@ async function withdraw(contractAddress: string, nanoergs: bigint, tokenAmount: 
 		HEIGHT,
 		{ boxId: lock.boxId }
 	);
-	return chain.execute(unsigned, { signers: [owner], throw: false });
+	// execute() rewrites the transaction it is given; keep the built one intact.
+	const accepted = await chain.execute(structuredClone(unsigned), { signers: [owner], throw: false });
+	return { unsigned, accepted };
 }
 
 describe('createMewLockWithdrawalTx', () => {
@@ -90,6 +104,21 @@ describe('createMewLockWithdrawalTx', () => {
 			expect(await withdraw(address, 100_000n, 34n)).toBe(true);
 		}
 	});
+
+	it('withdraws a lock that lists one token in several entries', async () => {
+		const { unsigned, accepted } = await withdrawal(
+			MEWLOCK_CONTRACT_ADDRESS,
+			1_000_000_000n,
+			Array.from({ length: 90 }, () => 10_000n)
+		);
+		expect(accepted).toBe(true);
+		const devTree = ErgoAddress.fromBase58(DEV_ADDRESS).ergoTree;
+		const toDev = unsigned.outputs
+			.filter((output: any) => output.ergoTree === devTree)
+			.flatMap((output: any) => output.assets)
+			.reduce((sum: bigint, asset: any) => sum + BigInt(asset.amount), 0n);
+		expect(toDev).toBe(27_000n);
+	});
 });
 
 describe('withdrawalSplit', () => {
@@ -108,6 +137,34 @@ describe('withdrawalSplit', () => {
 
 	it('takes nothing at or below the ERG threshold', () => {
 		expect(withdrawalSplit(100_000n, []).ergFee).toBe(0n);
+	});
+});
+
+describe('repeatsTokenId', () => {
+	it('is true only when one token id has more than one entry', () => {
+		expect(repeatsTokenId({ assets: [{ tokenId: 'a' }, { tokenId: 'b' }] })).toBe(false);
+		expect(repeatsTokenId({ assets: [{ tokenId: 'a' }, { tokenId: 'b' }, { tokenId: 'a' }] })).toBe(true);
+		expect(repeatsTokenId({ assets: [] })).toBe(false);
+		expect(repeatsTokenId({})).toBe(false);
+	});
+});
+
+describe('fetchMewLockBoxes', () => {
+	const lock = (boxId: string, tokenIds: string[]) => ({
+		boxId,
+		assets: tokenIds.map((tokenId) => ({ tokenId, amount: '1000' }))
+	});
+
+	it('leaves out locks that repeat a token id unless asked for them', async () => {
+		const other = 'cd'.repeat(32);
+		box.current = (url: string) => ({
+			items: url.includes(MEWLOCK_CONTRACT_ADDRESS)
+				? [lock('one', [TOKEN]), lock('two', [TOKEN, other]), lock('split', [TOKEN, other, TOKEN])]
+				: []
+		});
+		const ids = (boxes: Array<any>) => boxes.map((b) => b.boxId);
+		expect(ids(await fetchMewLockBoxes())).toEqual(['one', 'two']);
+		expect(ids(await fetchMewLockBoxes({ includeRepeatedTokens: true }))).toEqual(['one', 'two', 'split']);
 	});
 });
 

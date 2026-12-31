@@ -9,6 +9,7 @@
 	import { priceService } from '$lib/services/priceService';
 	import { pricePerformanceService } from '$lib/services/pricePerformanceService.js';
 	import { getImageUrl, setPlaceholderImage } from '$lib/utils/utils.js';
+	import { mewNames, nameLabel } from '$lib/names/mewNames';
 
 	// MewLock variables
 	let mewLockBoxes = [];
@@ -420,6 +421,7 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 			(box.lockName && box.lockName.toLowerCase().includes(searchQuery.toLowerCase())) ||
 			(box.lockDescription && box.lockDescription.toLowerCase().includes(searchQuery.toLowerCase())) ||
 			box.depositorAddress.toLowerCase().includes(searchQuery.toLowerCase()) ||
+			$mewNames.get(box.depositorAddress)?.some((name) => name.includes(searchQuery.trim().toLowerCase())) ||
 			box.boxId.toLowerCase().includes(searchQuery.toLowerCase())
 		)
 		: mewLockBoxes;
@@ -708,8 +710,8 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 									</div>
 								</div>
 								<div class="table-cell address">
-									<span class="address-text">
-										{user.address.slice(0, 8)}...{user.address.slice(-6)}
+									<span class="address-text" title={user.address}>
+										{nameLabel($mewNames, user.address, `${user.address.slice(0, 8)}...${user.address.slice(-6)}`)}
 									</span>
 								</div>
 								<div class="table-cell value">{nFormatter(user.totalValueLocked)} ERG</div>
@@ -994,8 +996,8 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 									</div>
 									<div class="depositor-info-compact">
 										<span class="depositor-label">Depositor:</span>
-										<span class="depositor-compact">
-											{lockBox.depositorAddress.slice(0, 6)}...{lockBox.depositorAddress.slice(-4)}
+										<span class="depositor-compact" title={lockBox.depositorAddress}>
+											{nameLabel($mewNames, lockBox.depositorAddress, `${lockBox.depositorAddress.slice(0, 6)}...${lockBox.depositorAddress.slice(-4)}`)}
 										</span>
 									</div>
 								</div>
@@ -1121,8 +1123,8 @@ import { fetchMewLockBoxes } from '$lib/contract/mewLockTx';
 									</div>
 									<div class="depositor-info-compact">
 										<span class="depositor-label">Depositor:</span>
-										<span class="depositor-compact">
-											{lockBox.depositorAddress.slice(0, 6)}...{lockBox.depositorAddress.slice(-4)}
+										<span class="depositor-compact" title={lockBox.depositorAddress}>
+											{nameLabel($mewNames, lockBox.depositorAddress, `${lockBox.depositorAddress.slice(0, 6)}...${lockBox.depositorAddress.slice(-4)}`)}
 										</span>
 									</div>
 								</div>
